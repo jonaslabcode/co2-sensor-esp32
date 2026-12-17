@@ -1,0 +1,54 @@
+esphome:
+  name: co2-sensor
+esp32:
+  board: esp32-c6-devkitc-1
+  framework:
+    type: esp-idf
+logger:
+api:
+
+# optional: Messwerte im Browser und als JSON (GET /sensor/<name>, z. B. /sensor/CO2)
+web_server:
+  port: 80
+ota:
+  - platform: esphome
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  fast_connect: true
+  # light sleep: 300-1300 ms ping, spart Strom; ohne Power-Save zog der ESP ca. 85-100 mA (29 h mit dem 18650-Akku)
+  power_save_mode: light
+i2c:
+  sda: GPIO22
+  scl: GPIO23
+sensor:
+  - platform: wifi_signal
+    name: "WLAN Signal"
+    update_interval: 60s
+  - platform: scd4x
+    measurement_mode: low_power_periodic  # alle 30 s ein Messwert, ca. 3 mA statt ca. 15 mA
+    co2:
+      name: "CO2"
+    temperature:
+      name: "Temperatur"
+    humidity:
+      name: "Luftfeuchte"
+    update_interval: 60s
+  - platform: max17043   # deckt auch MAX17048 ab
+    battery_voltage:
+      name: "Akku Spannung"
+    battery_level:
+      name: "Akku"
+    update_interval: 60s
+# xiao c6 rf switch: the generic devkitc board leaves it unpowered (rssi around -95 dBm)
+switch:
+  - platform: gpio
+    pin: GPIO3
+    name: "RF Switch Power"
+    restore_mode: ALWAYS_OFF  # low = rf switch powered
+    internal: true
+  - platform: gpio
+    pin: GPIO14
+    name: "Antenne extern"
+    restore_mode: ALWAYS_OFF  # low = onboard ceramic antenna, high = u.fl
+    internal: true
